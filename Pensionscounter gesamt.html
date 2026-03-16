@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+
+<meta charset="UTF-8">
+<title>Pension Countdown von Horst Kampichler</title>
+
+<style>
+
+body{
+background:#000;
+color:#00ff9c;
+font-family:Courier New;
+text-align:center;
+}
+
+.card{
+max-width:1100px;
+margin:auto;
+padding:30px;
+background:#111;
+border-radius:20px;
+}
+
+.result{
+margin:25px;
+padding:20px;
+background:#181818;
+border-radius:15px;
+font-size:20px;
+}
+
+.best{
+background:#003d2b;
+}
+
+.countdown{
+color:#00ffd0;
+margin:10px;
+}
+
+.diff{
+color:#ffa500;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>Pension Countdown von Horst Kampichler</h1>
+
+<div id="results"></div>
+
+</div>
+
+<script>
+
+const startDate=new Date("2026-03-03")
+
+const targets=[
+
+"2029-01-01",
+"2029-04-01",
+"2030-01-01",
+"2030-04-01",
+"2033-01-01"
+
+]
+
+const vacationDaysYear=33
+
+function easter(year){
+
+let f=Math.floor
+let G=year%19
+let C=f(year/100)
+let H=(C-f(C/4)-f((8*C+13)/25)+19*G+15)%30
+let I=H-f(H/28)*(1-f(29/(H+1))*f((21-G)/11))
+let J=(year+f(year/4)+I+2-C+f(C/4))%7
+let L=I-J
+let month=3+f((L+40)/44)
+let day=L+28-31*f(month/4)
+
+return new Date(year,month-1,day)
+
+}
+
+function holidays(year){
+
+let e=easter(year)
+
+return [
+
+new Date(year,0,1),
+new Date(year,0,6),
+
+new Date(e.getTime()-2*86400000),
+new Date(e.getTime()+1*86400000),
+
+new Date(year,4,1),
+
+new Date(e.getTime()+39*86400000),
+new Date(e.getTime()+50*86400000),
+new Date(e.getTime()+60*86400000),
+
+new Date(year,7,15),
+new Date(year,9,26),
+new Date(year,10,1),
+new Date(year,11,8),
+new Date(year,11,25),
+new Date(year,11,26)
+
+]
+
+}
+
+function calculateWork(target){
+
+let end=new Date(target)
+
+let d=new Date(startDate)
+
+let workdays=0
+
+while(d<end){
+
+let day=d.getDay()
+
+let h=holidays(d.getFullYear())
+
+let isHoliday=h.some(x=>x.toDateString()===d.toDateString())
+
+if(day!==0 && day!==6 && !isHoliday){
+workdays++
+}
+
+d.setDate(d.getDate()+1)
+
+}
+
+let years=(end-startDate)/86400000/365
+
+let vacation=Math.floor(years*vacationDaysYear)
+
+let realWork=workdays-vacation
+
+return Math.floor(realWork)
+
+}
+
+let workResults=[]
+
+targets.forEach(t=>{
+
+workResults.push({
+
+date:t,
+workdays:calculateWork(t)
+
+})
+
+})
+
+let min=Math.min(...workResults.map(r=>r.workdays))
+
+function update(){
+
+let html=""
+
+workResults.forEach(r=>{
+
+let best=r.workdays===min?"best":""
+
+let target=new Date(r.date)
+
+let now=new Date()
+
+let diff=target-now
+
+if(diff<0) diff=0
+
+let days=Math.floor(diff/86400000)
+
+let years=Math.floor(days/365)
+let months=Math.floor(days/30)
+let weeks=Math.floor(days/7)
+
+let hours=Math.floor(diff/3600000)
+let minutes=Math.floor(diff/60000)
+let seconds=Math.floor(diff/1000)
+
+let diffText=""
+
+if(r.workdays!==min){
+
+let extra=r.workdays-min
+
+diffText=`<div class="diff">+ ${extra} Arbeitstage mehr</div>`
+
+}
+
+html+=`
+
+<div class="result ${best}">
+
+<h2>Pension: ${r.date}</h2>
+
+<div class="countdown">
+
+${years} Jahre |
+${months} Monate |
+${weeks} Wochen |
+${days} Tage |
+${hours} Stunden |
+${minutes} Minuten |
+${seconds} Sekunden
+
+</div>
+
+Arbeitstage: ${r.workdays}<br>
+Arbeitswochen: ${Math.floor(r.workdays/5)}<br>
+Arbeitsmonate: ${Math.floor(r.workdays/20)}<br>
+Arbeitsstunden: ${r.workdays*8}
+
+${diffText}
+
+</div>
+
+`
+
+})
+
+document.getElementById("results").innerHTML=html
+
+}
+
+setInterval(update,1000)
+
+update()
+
+</script>
+
+</body>
+</html>
